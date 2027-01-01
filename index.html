@@ -74,6 +74,24 @@ header{border-bottom-color:#e9cfdb}
 .category .num{color:#876476}.pill[aria-pressed=true]{background:#f5dce8;border-color:#d9a9c1;color:#713b57}
 .outline:hover,.pill:hover{border-color:#c28ba6}.music-card input{accent-color:#a6537d}
 .key{border-color:#e7cad8;background:#fff3f7}
+.mode-switch{display:flex;gap:6px;background:#f9e8f0;border:1px solid #edd3e0;border-radius:14px;padding:5px;margin-bottom:20px}
+.mode-switch button{flex:1;border:1px solid transparent;border-radius:10px;background:transparent;color:#754d63;padding:8px 10px;font-weight:650}
+.mode-switch button[aria-pressed=true]{background:#fffafb;border-color:#e7c6d7;color:#713c57;box-shadow:0 2px 5px #79445d12}
+.chapter-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+.chapter{border:1px solid var(--line);border-radius:14px;background:#fff7fa;padding:13px;text-align:left;color:var(--ink)}
+.chapter:hover{border-color:#c28ba6}.chapter b,.chapter span{display:block}.chapter span{font-size:12px;color:var(--muted);margin-top:4px}
+.reading h2{font-size:clamp(24px,3.4vw,34px);line-height:1.3;margin:5px 0 8px}
+.reading h3{font-size:19px;margin:23px 0 9px}.reading .intro{color:var(--muted);margin:0 0 14px}
+.lesson-tip,.dialogue-line,.review-item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff7fa;margin:8px 0}
+.lesson-tip strong{display:block;color:#77435d;margin-bottom:3px}.lesson-tip p{margin:0;color:#654b5b;font-size:14px}
+.vocab-list{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.vocab-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:#fffafb}
+.vocab-row:last-child{border-bottom:0}.vocab-row .zh{flex:1;min-width:0}.vocab-row .hanzi,.dialogue-line .hanzi{font-size:23px}
+.vocab-row .thai{flex:1;color:#674d5c;font-size:14px}.read-sound{width:36px;height:36px;border:1px solid #e8cad8;border-radius:10px;background:#fbeaf2;color:#804a66;display:grid;place-items:center;flex:none}
+.dialogue-line{display:flex;gap:12px;align-items:flex-start}.dialogue-line .body{flex:1;min-width:0}.dialogue-line p{margin:5px 0 0;font-size:14px;color:var(--muted)}
+.review-item summary{cursor:pointer;font-weight:650}.review-item p{margin:8px 0 0;color:#71475e}
+.read-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:580px){.chapter-grid{grid-template-columns:1fr}.vocab-row{gap:7px;padding:9px}.vocab-row .hanzi,.dialogue-line .hanzi{font-size:21px}}
 </style>
 </head>
 <body>
@@ -102,13 +120,17 @@ header{border-bottom-color:#e9cfdb}
  </svg>
 </section>
 <main class="layout">
- <section class="card quiz" aria-labelledby="prompt">
+ <section class="card quiz" aria-label="บทเรียนและข้อสอบ">
+  <nav class="mode-switch" aria-label="โหมดฝึก"><button id="modeQuiz" aria-pressed="true">ทำข้อสอบ</button><button id="modeRead" aria-pressed="false">อ่านบทเรียน</button></nav>
+  <div id="quizPanel">
   <div class="quiz-top"><div class="eyebrow">Practice quiz</div><span class="tag" id="topicTag">ทักทาย</span></div>
   <div class="prompt"><div class="sub" id="questionNumber">คำถามที่ 1</div><h2 id="prompt">สวัสดี</h2><p class="sub">คำนี้พูดเป็นภาษาจีนว่าอย่างไร?</p></div>
   <p class="label">เลือกคำตอบ 1 ข้อ · กดลำโพงเพื่อฟังเสียงได้</p>
   <div class="choices" id="choices"></div>
   <div id="feedback" class="feedback hidden" role="status" aria-live="polite"></div>
   <div class="actions"><button class="outline" id="skip"><svg class="ico"><use href="#shuffle"/></svg>ข้ามข้อนี้</button><button class="next" id="next" disabled>ข้อถัดไป <svg class="ico"><use href="#next-icon"/></svg></button></div>
+  </div>
+  <div id="readerPanel" class="reading hidden"></div>
   <div id="voiceStatus" class="status" role="status" aria-live="polite"></div>
  </section>
  <aside class="side">
@@ -141,10 +163,11 @@ function renderCategories(){
  $("categories").innerHTML=groups.map((g,i)=>'<button class="category '+(topic===i-1?"active":"")+'" data-topic="'+(i-1)+'" aria-pressed="'+(topic===i-1)+'"><span class="num">'+(i===0?"ALL":g.icon)+'</span>'+escapeHtml(g.name)+'</button>').join("");
  $("categories").querySelectorAll("button").forEach(b=>b.onclick=()=>{
   const t=Number(b.dataset.topic);if(t===topic)return;
-  topic=t;deck=[];renderCategories();newQuestion();
+  chooseTopic(t);
  });
 }
 function newQuestion(){
+ quizTopic=topic;
  speechToken++;try{window.speechSynthesis?.cancel()}catch(e){}duckMusic(false);
  const pool=entries.filter(x=>topic<0||x.topic===topic);
  if(!deck.length){deck=shuffle(pool);const last=deck.length-1;if(current&&deck[last].id===current.id&&last>0)[deck[last],deck[0]]=[deck[0],deck[last]]}
@@ -232,7 +255,61 @@ $("musicToggle").onclick=toggleMusic;
 $("volume").oninput=e=>{volume=Number(e.target.value)/100;$("volumeValue").textContent=e.target.value+"%";applyMusicVolume()};
 window.addEventListener("pagehide",()=>{track?.pause();window.speechSynthesis?.cancel()});
 
-renderCategories();updateStats();newQuestion();
+const studyChapters=[{"intro":"ฝึกทักทาย แนะนำตัว และตอบรับคำขอบคุณหรือคำขอโทษในสถานการณ์ทั่วไป","tips":[["你好 ใช้ทักทาย","nǐ hǎo ใช้ได้ทั่วไป ส่วน 早上好 ใช้ในตอนเช้า และ 晚安 มักใช้ก่อนนอน"],["ขอบคุณกับขอโทษ","谢谢 คือขอบคุณ ตอบได้ว่า 不客气 ส่วน 对不起 ใช้ขอโทษ เมื่อต้องการตอบว่าไม่เป็นไรใช้ 没关系"],["ถามสารทุกข์สุกดิบ","吗 ท้ายประโยคเปลี่ยนข้อความเป็นคำถามแบบใช่หรือไม่ เช่น 你好吗 ถามว่าคุณสบายดีไหม"]],"dialogue":[["你好！你好吗？","nǐ hǎo! nǐ hǎo ma?","สวัสดี คุณสบายดีไหม"],["我很好，谢谢。","wǒ hěn hǎo, xiè xie.","ฉันสบายดี ขอบคุณ"],["很高兴认识你。","hěn gāo xìng rèn shi nǐ.","ยินดีที่ได้รู้จักคุณ"],["我也很高兴认识你。","wǒ yě hěn gāo xìng rèn shi nǐ.","ฉันก็ยินดีที่ได้รู้จักคุณเช่นกัน"]],"review":[["ถ้ามีคนพูด 谢谢 ตอบอย่างสุภาพว่าอะไรได้บ้าง","不客气 · bú kè qi · ไม่เป็นไร / ยินดี"],["คำใดใช้กล่าวก่อนนอน","晚安 · wǎn ān · ราตรีสวัสดิ์"]]},{"intro":"เข้าใจคำบอกจำนวน การปฏิเสธ และคำตอบสั้น ๆ ที่พบได้บ่อย","tips":[["没有 กับ 不是","没有 ใช้บอกว่าไม่มีหรือไม่ได้มี ส่วน 不是 ใช้ปฏิเสธการเป็นสิ่งใดสิ่งหนึ่ง เช่น 我不是老师"],["บอกระดับของจำนวน","很多 หมายถึงจำนวนมาก ส่วน 太多 สื่อว่ามากเกินไป และ 一点儿 คือเล็กน้อย"],["การขออนุญาต","可以 แปลว่าได้หรือสามารถ ใช้ถามโดยเติม 吗 เช่น 可以吗 และปฏิเสธด้วย 不可以"]],"dialogue":[["你有水吗？","nǐ yǒu shuǐ ma?","คุณมีน้ำไหม"],["没有。","méi yǒu.","ไม่มี"],["可以去买一点儿吗？","kě yǐ qù mǎi yì diǎnr ma?","ไปซื้อมาสักหน่อยได้ไหม"],["当然可以。","dāng rán kě yǐ.","ได้แน่นอน"]],"review":[["很多 กับ 太多 ต่างกันอย่างไร","很多 คือจำนวนมาก ส่วน 太多 คือมากเกินไป"],["ถ้าจะบอกว่าไม่มี ใช้คำใด","没有 · méi yǒu"]]},{"intro":"อ่านเมนูพื้นฐาน สั่งอาหาร และบอกความต้องการเรื่องรสชาติ","tips":[["ชื่ออาหารและเครื่องดื่ม","米饭 หมายถึงข้าวสวย 面条 คือบะหมี่ และ 鸡蛋 คือไข่"],["สั่งอาหาร","我要… ใช้บอกว่าต้องการอะไร เช่น 我要一杯茶 หากต้องการพูดให้นุ่มนวลขึ้นใช้ 我想要…"],["บอกรสชาติ","辣 หมายถึงเผ็ด เติม 不 ข้างหน้าเป็น 不辣 คือไม่เผ็ด"]],"dialogue":[["你想吃什么？","nǐ xiǎng chī shén me?","คุณอยากกินอะไร"],["我想要一碗面条。","wǒ xiǎng yào yì wǎn miàn tiáo.","ฉันอยากได้บะหมี่หนึ่งชาม"],["要辣吗？","yào là ma?","รับเผ็ดไหม"],["不辣，谢谢。","bú là, xiè xie.","ไม่เผ็ด ขอบคุณ"]],"review":[["ถ้าต้องการบอกว่าไม่เผ็ด พูดว่าอะไร","不辣 · bú là"],["一碗 ใช้กับอะไรในตัวอย่าง","ใช้กับอาหารหนึ่งชาม เช่น 一碗面条"]]},{"intro":"ฝึกถามราคา เลือกขนาด ขอทดลองสินค้า และขอใบเสร็จ","tips":[["ถามราคา","多少钱 ใช้ถามว่าราคาเท่าไร เช่น 这个多少钱"],["ขอลดราคา","便宜 หมายถึงราคาถูก เมื่อขอให้ถูกลงเล็กน้อยใช้ 可以便宜一点儿吗"],["ลองเสื้อผ้า","试穿 หมายถึงลองสวมใส่ ใช้ 可以试穿吗 เพื่อขออนุญาต"]],"dialogue":[["这个多少钱？","zhè ge duō shao qián?","อันนี้ราคาเท่าไร"],["一百块。","yì bǎi kuài.","หนึ่งร้อยหยวน"],["可以便宜一点儿吗？","kě yǐ pián yi yì diǎnr ma?","ถูกลงหน่อยได้ไหม"],["可以。","kě yǐ.","ได้"]],"review":[["太贵了 หมายถึงอะไร","แพงเกินไป · tài guì le"],["คำใดหมายถึงเงินสด","现金 · xiàn jīn"]]},{"intro":"ใช้ภาษาจีนถามทาง บอกทิศ และถามเวลาเดินทาง","tips":[["ถามสถานที่","在… หมายถึงอยู่ที่… และ 在哪里 หมายถึงอยู่ที่ไหน เช่น 地铁站在哪里"],["ซ้าย ขวา ตรงไป","左 คือซ้าย 右 คือขวา ใช้ 向左转 หรือ 向右转 เพื่อบอกให้เลี้ยว"],["ถามระยะเวลา","多久 หมายถึงนานเท่าไร เช่น 要多久 ใช้ถามว่าต้องใช้เวลานานแค่ไหน"]],"dialogue":[["地铁站在哪里？","dì tiě zhàn zài nǎ li?","สถานีรถไฟใต้ดินอยู่ที่ไหน"],["一直走，然后向左转。","yì zhí zǒu, rán hòu xiàng zuǒ zhuǎn.","ตรงไป แล้วเลี้ยวซ้าย"],["远吗？","yuǎn ma?","ไกลไหม"],["不远，很近。","bù yuǎn, hěn jìn.","ไม่ไกล อยู่ใกล้มาก"]],"review":[["向右转 หมายถึงอะไร","เลี้ยวขวา · xiàng yòu zhuǎn"],["ถ้าจะถามว่าต้องใช้เวลานานเท่าไร","要多久 · yào duō jiǔ"]]},{"intro":"แยกคำบอกวันและช่วงเวลา เพื่อชวนเพื่อนนัดหมายได้ชัดเจน","tips":[["เมื่อวาน วันนี้ พรุ่งนี้","昨天 คือเมื่อวาน 今天 คือวันนี้ และ 明天 คือพรุ่งนี้"],["ระบุช่วงเวลา","เติม 早上 หลังวันเพื่อบอกช่วงเช้า เช่น 明天早上 ส่วน 今晚 คือคืนนี้"],["ถามเวลา","几点了 ใช้ถามว่ากี่โมงแล้ว คำบอกเวลามักอยู่หน้ากริยา เช่น 我明天去"]],"dialogue":[["明天你有空吗？","míng tiān nǐ yǒu kòng ma?","พรุ่งนี้คุณว่างไหม"],["明天早上有空。","míng tiān zǎo shang yǒu kòng.","พรุ่งนี้เช้าว่าง"],["那我们明天见。","nà wǒ men míng tiān jiàn.","ถ้าอย่างนั้นเจอกันพรุ่งนี้"],["好，明天见！","hǎo, míng tiān jiàn!","ได้ เจอกันพรุ่งนี้"]],"review":[["昨天 กับ 明天 ต่างกันอย่างไร","昨天 คือเมื่อวาน ส่วน 明天 คือพรุ่งนี้"],["下周 หมายถึงช่วงไหน","สัปดาห์หน้า · xià zhōu"]]},{"intro":"บอกอารมณ์และสภาพร่างกาย รวมถึงใช้คำพูดปลอบใจง่าย ๆ","tips":[["อารมณ์กับสภาพร่างกาย","开心 คือมีความสุข 生气 คือโกรธ ส่วน 累 คือเหนื่อย และ 困 คือง่วง"],["คำขยาย 很","很 มักอยู่หน้าคำบอกลักษณะ เช่น 我很累 ในบางบริบทไม่จำเป็นต้องเน้นว่า “มาก”"],["ไม่ต้องกังวล","别… ใช้ห้ามหรือขอไม่ให้ทำสิ่งหนึ่ง เช่น 别担心 คือไม่ต้องกังวล"]],"dialogue":[["你怎么了？","nǐ zěn me le?","คุณเป็นอะไรไป"],["我有点儿累。","wǒ yǒu diǎnr lè.","ฉันเหนื่อยนิดหน่อย"],["要休息一下吗？","yào xiū xi yí xià ma?","อยากพักสักหน่อยไหม"],["好，谢谢。","hǎo, xiè xie.","ได้ ขอบคุณ"]],"review":[["困 กับ 累 ใช้ต่างกันอย่างไร","困 คืออาการง่วง ส่วน 累 คือเหนื่อย"],["ถ้าจะบอกว่าไม่ต้องกังวล พูดว่าอะไร","别担心 · bié dān xīn"]]},{"intro":"เอาตัวรอดในบทสนทนาเมื่อไม่เข้าใจ ต้องการความช่วยเหลือ หรืออยากให้พูดซ้ำ","tips":[["ถามชื่อและสิ่งของ","你叫什么名字 ใช้ถามชื่อ ส่วน 这是什么 ใช้ถามว่านี่คืออะไร"],["ขอให้พูดซ้ำ","再说一遍 หมายถึงพูดอีกหนึ่งรอบ เติม 可以…吗 เพื่อขออย่างสุภาพ"],["บอกว่าไม่รู้หรือไม่เข้าใจ","我不知道 คือฉันไม่รู้ ส่วน 我不明白 คือฉันไม่เข้าใจ ใช้ให้ตรงกับสถานการณ์"]],"dialogue":[["你明白吗？","nǐ míng bai ma?","คุณเข้าใจไหม"],["我不明白。可以再说一遍吗？","wǒ bù míng bai. kě yǐ zài shuō yí biàn ma?","ฉันไม่เข้าใจ พูดอีกครั้งได้ไหม"],["可以。","kě yǐ.","ได้สิ"],["请说慢一点儿，谢谢。","qǐng shuō màn yì diǎnr, xiè xie.","กรุณาพูดช้าหน่อย ขอบคุณ"]],"review":[["ถ้าฟังไม่ทันและอยากให้พูดอีกครั้ง ใช้ประโยคใด","可以再说一遍吗 · kě yǐ zài shuō yí biàn ma"],["我不知道 กับ 我不明白 ต่างกันอย่างไร","ประโยคแรกคือไม่รู้ ประโยคหลังคือไม่เข้าใจ"]]}];
+let mode="quiz",quizTopic=-1,readerVoices=[];
+const readKey="mandarinDailyRead_v1";
+let readDone=[];
+try{const d=JSON.parse(localStorage.getItem(readKey)||"[]");if(Array.isArray(d))readDone=d.filter(x=>Number.isInteger(x)&&x>=0&&x<data.length)}catch(e){}
+function stopReaderAudio(){
+ speechToken++;try{window.speechSynthesis?.cancel()}catch(e){}duckMusic(false);
+}
+function chooseTopic(t){
+ if(t<-1||t>=data.length)return;
+ topic=t;deck=[];renderCategories();
+ if(mode==="read"){stopReaderAudio();renderReader()}else newQuestion();
+}
+function setMode(m,fresh=false){
+ mode=m;stopReaderAudio();
+ $("modeQuiz").setAttribute("aria-pressed",String(m==="quiz"));
+ $("modeRead").setAttribute("aria-pressed",String(m==="read"));
+ $("quizPanel").classList.toggle("hidden",m!=="quiz");
+ $("readerPanel").classList.toggle("hidden",m!=="read");
+ if(m==="read")renderReader();
+ else if(fresh||quizTopic!==topic)newQuestion();
+}
+function readSound(han){
+ const i=readerVoices.push(han)-1;
+ return '<button class="read-sound" data-read-sound="'+i+'" aria-label="'+escapeHtml("ฟังเสียง "+han)+'">'+icon("speaker")+'</button>';
+}
+function renderReader(){
+ const panel=$("readerPanel");readerVoices=[];
+ if(topic<0){
+  panel.innerHTML='<div class="quiz-top"><div class="eyebrow">Study book</div><span class="tag">'+new Set(readDone).size+' / '+data.length+' บท</span></div>'+
+   '<h2>หนังสือทบทวนภาษาจีน</h2><p class="intro">เลือกบทที่ต้องการอ่าน มีคำศัพท์ พีอิน ตัวอย่างบทสนทนา และคำถามทบทวน</p>'+
+   '<div class="lesson-tip"><strong>อ่านพีอินเบื้องต้น</strong><p>เครื่องหมายบนสระบอกเสียงวรรณยุกต์ เช่น ā เสียงสูงคงที่ á เสียงไต่ขึ้น ǎ เสียงต่ำแล้วขึ้น à เสียงตก ส่วนเสียงที่ไม่มีเครื่องหมายอาจเป็นเสียงเบา</p></div>'+
+   '<div class="chapter-grid">'+data.map((g,i)=>'<button class="chapter" data-chapter="'+i+'"><b>บท '+g.icon+' · '+escapeHtml(g.name)+'</b><span>'+escapeHtml(studyChapters[i].intro)+'</span>'+(readDone.includes(i)?'<span>✓ อ่านแล้ว</span>':'')+'</button>').join("")+'</div>';
+ }else{
+  const g=data[topic],c=studyChapters[topic];
+  panel.innerHTML='<div class="quiz-top"><div class="eyebrow">Study book · บท '+g.icon+'</div><span class="tag">'+escapeHtml(g.name)+'</span></div>'+
+   '<h2>'+escapeHtml(g.name)+'</h2><p class="intro">'+escapeHtml(c.intro)+'</p>'+
+   '<h3>1. หลักการและการใช้งาน</h3>'+c.tips.map(t=>'<div class="lesson-tip"><strong>'+escapeHtml(t[0])+'</strong><p>'+escapeHtml(t[1])+'</p></div>').join("")+
+   '<h3>2. คำศัพท์และประโยค</h3><div class="vocab-list">'+g.items.map(v=>'<div class="vocab-row"><div class="zh"><span class="hanzi" lang="zh-CN">'+escapeHtml(v[1])+'</span><span class="pinyin">'+escapeHtml(v[2])+'</span></div><div class="thai">'+escapeHtml(v[0])+'</div>'+readSound(v[1])+'</div>').join("")+'</div>'+
+   '<h3>3. บทสนทนาตัวอย่าง</h3>'+c.dialogue.map((v,i)=>'<div class="dialogue-line">'+readSound(v[0])+'<div class="body"><div class="sub">ผู้พูด '+(i%2===0?"A":"B")+'</div><span class="hanzi" lang="zh-CN">'+escapeHtml(v[0])+'</span><span class="pinyin">'+escapeHtml(v[1])+'</span><p>'+escapeHtml(v[2])+'</p></div></div>').join("")+
+   '<h3>4. ลองทบทวน</h3><p class="sub">คิดคำตอบก่อน แล้วกดเปิดดูเฉลย</p>'+c.review.map(v=>'<details class="review-item"><summary>'+escapeHtml(v[0])+'</summary><p>'+escapeHtml(v[1])+'</p></details>').join("")+
+   '<div class="read-actions"><button class="next" id="practiceChapter">ฝึกข้อสอบบทนี้ '+icon("next-icon")+'</button><button class="outline" id="markRead">'+(readDone.includes(topic)?"✓ อ่านแล้ว":"ทำเครื่องหมายว่าอ่านแล้ว")+'</button></div>'+
+   '<div class="read-actions"><button class="outline" data-chapter="-1">สารบัญ</button>'+(topic>0?'<button class="outline" data-chapter="'+(topic-1)+'">บทก่อนหน้า</button>':'')+(topic<data.length-1?'<button class="outline" data-chapter="'+(topic+1)+'">บทถัดไป</button>':'')+'</div>';
+  $("practiceChapter").onclick=()=>setMode("quiz",true);
+  $("markRead").onclick=()=>{if(!readDone.includes(topic)){readDone.push(topic);try{localStorage.setItem(readKey,JSON.stringify(readDone))}catch(e){}}renderReader()};
+ }
+ panel.querySelectorAll("[data-chapter]").forEach(b=>b.onclick=()=>{chooseTopic(Number(b.dataset.chapter));panel.scrollIntoView({block:"start",behavior:"smooth"})});
+ panel.querySelectorAll("[data-read-sound]").forEach(b=>b.onclick=()=>speak({han:readerVoices[Number(b.dataset.readSound)]}));
+}
+function initReader(){
+ $("modeQuiz").onclick=()=>setMode("quiz");
+ $("modeRead").onclick=()=>setMode("read");
+}
+
+renderCategories();updateStats();newQuestion();initReader();
 
 </script>
 </body>
