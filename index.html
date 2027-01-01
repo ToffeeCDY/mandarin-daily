@@ -54,6 +54,26 @@ svg.ico{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;st
 @media(max-width:850px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.hero-copy{max-width:72%}}
 @media(max-width:580px){.wrap{padding:0 13px 22px}header{padding:14px 0;align-items:flex-start}.brand strong{font-size:17px}.seal{width:39px;height:39px;font-size:23px}.pill{padding:8px 9px;font-size:12px}.hero{padding:18px 16px;min-height:135px;margin:15px 0;border-radius:16px}.hero-copy{max-width:80%}.hero p{font-size:12px}.landscape{width:38%;opacity:.7}.quiz{padding:15px}.prompt{padding:15px;margin:12px 0}.choices{grid-template-columns:1fr;gap:8px}.select-answer{padding:10px}.hanzi{font-size:26px}.side{grid-template-columns:1fr}.categories{grid-template-columns:1fr 1fr}.sound{width:45px}.foot .keys{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* Soft pastel rose theme */
+:root{--ink:#513747;--jade:#975477;--deep:#78405e;--muted:#715a68;--paper:#fff4f7;--white:#fffafb;--line:#ecd5df;--gold:#d6a6a9;--bad:#913c42;--good:#285e46}
+body{background:radial-gradient(ellipse at 90% 0%,#f8dce8 0,transparent 42%),var(--paper)}
+header{border-bottom-color:#e9cfdb}
+.seal{background:#f3cddd;color:#713d59;border-color:#e8b6cc}
+.hero{background:linear-gradient(115deg,#f3d5e3,#f9e1e9 62%,#f7e3d9);color:#513247;border:1px solid #ecc9d9}
+.hero .eyebrow{color:#85516d}.hero p{color:#6e5162}
+.card{box-shadow:0 6px 22px #8d486312}
+.tag{background:#f6e2eb;color:#79445f}
+.prompt{background:linear-gradient(105deg,#fce6ef,#f9edf3);border-color:#efd5e2}
+.choice{background:#fffafb;border-color:#ead5df}.choice:hover{border-color:#c28ba6}
+.letter{background:#f7e5ed;color:#754a61}.pinyin{color:#715a68}
+.sound{background:#fceef4;color:#88516d}.sound:hover{background:#f5dce8}
+.choice.correct{background:#e3f0e5;border-color:#75a586}.choice.incorrect{background:#fbe2e4;border-color:#ca858c}
+.feedback.good{background:#e3f0e5;color:#285e46}.feedback.bad{background:#fbe4e8;color:#913c42}
+.statbox{background:#fcecf3;border-color:#efd7e3}.statbox b{color:#78405e}
+.category.active{background:#f7dce9;border-color:#e8b9d0;color:#743e5b}.category:hover{background:#fbeaf2}
+.category .num{color:#876476}.pill[aria-pressed=true]{background:#f5dce8;border-color:#d9a9c1;color:#713b57}
+.outline:hover,.pill:hover{border-color:#c28ba6}.music-card input{accent-color:#a6537d}
+.key{border-color:#e7cad8;background:#fff3f7}
 </style>
 </head>
 <body>
@@ -72,13 +92,13 @@ svg.ico{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;st
 <section class="hero">
  <div class="hero-copy"><div class="eyebrow">Everyday Mandarin</div><h1>ภาษาจีนในชีวิตประจำวัน</h1><p>อ่านพีอิน ฟังเสียง และเลือกคำตอบได้ตามจังหวะของคุณ</p></div>
  <svg class="landscape" viewBox="0 0 420 190" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
- <defs><linearGradient id="hill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#77a587"/><stop offset="1" stop-color="#2a6651"/></linearGradient></defs>
- <circle cx="308" cy="47" r="25" fill="#e6c77f" opacity=".88"/>
- <g fill="none" stroke="#d8dca9" stroke-width="1.4" opacity=".58"><path d="M163 34h54q11 0 11 7t-11 7h-27m23 8h48"/><path d="M345 74h40q10 0 10 7t-10 7h-25"/></g>
- <path d="M0 163 62 127 99 141 167 81 196 111 244 63 309 122 342 99 420 144V190H0Z" fill="#81a98a" opacity=".65"/>
+ <defs><linearGradient id="hill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#d7a6c3"/><stop offset="1" stop-color="#ab7295"/></linearGradient></defs>
+ <circle cx="308" cy="47" r="25" fill="#e9af91" opacity=".88"/>
+ <g fill="none" stroke="#c68aa9" stroke-width="1.4" opacity=".58"><path d="M163 34h54q11 0 11 7t-11 7h-27m23 8h48"/><path d="M345 74h40q10 0 10 7t-10 7h-25"/></g>
+ <path d="M0 163 62 127 99 141 167 81 196 111 244 63 309 122 342 99 420 144V190H0Z" fill="#dab4cf" opacity=".75"/>
  <path d="M0 175 74 145 111 153 184 108 219 137 267 96 315 135 357 111 420 150V190H0Z" fill="url(#hill)"/>
- <path d="M0 185 75 161 117 172 182 140 214 150 259 128 316 157 362 137 420 163V190H0Z" fill="#1b5947"/>
- <g fill="none" stroke="#b6c6a1" opacity=".5"><path d="m170 119 14-11 10 8m63-12 10-8 13 10m43 51 32-22 18 9"/></g>
+ <path d="M0 185 75 161 117 172 182 140 214 150 259 128 316 157 362 137 420 163V190H0Z" fill="#b67b9c"/>
+ <g fill="none" stroke="#f7d8e5" opacity=".65"><path d="m170 119 14-11 10 8m63-12 10-8 13 10m43 51 32-22 18 9"/></g>
  </svg>
 </section>
 <main class="layout">
